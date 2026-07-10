@@ -14,8 +14,8 @@ of the framework and is fully explained before the next phase starts.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Architecture, folder structure, `pom.xml`, environment configuration | ✅ Done |
-| 2 | DriverFactory, ThreadLocal WebDriver, BaseTest, BrowserFactory, ConfigReader | ⬜ Next |
-| 3 | Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting | ⬜ |
+| 2 | DriverFactory, ThreadLocal WebDriver, BaseTest, BrowserFactory, ConfigReader | ✅ Done |
+| 3 | Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting | ⬜ Next |
 | 4 | Page Objects and BasePage | ⬜ |
 | 5 | Cucumber framework and hooks | ⬜ |
 | 6 | TestNG integration (testng.xml, suites) | ⬜ |
@@ -162,5 +162,20 @@ mvn -q clean compile
 Static analysis and coverage plugins (Checkstyle, SpotBugs, JaCoCo) are wired into
 `mvn verify`, but are most meaningful once Phase 2+ adds real classes for them to analyze.
 
+## 6. Driver Stack (Phase 2)
+
+`BaseTest.initializeDriver()` resolves the browser from `ConfigManager`, builds a
+`WebDriver` via `BrowserFactory` (Factory + Strategy over `ChromeDriverStrategy` /
+`FirefoxDriverStrategy` / `EdgeDriverStrategy`), stores it in `DriverManager`
+(`ThreadLocal<WebDriver>`), applies timeouts/window state, and navigates to
+`app.url`. Verified end-to-end against the live OrangeHRM demo site with a
+disposable smoke harness (Chrome, launched, title/URL asserted, driver quit) —
+harness deleted once the stack was confirmed working, per Phase 2's scope.
+
+```bash
+mvn -q clean compile          # driver stack + config + exceptions
+mvn -q clean test -Pqa -Dbrowser=firefox -Dheadless=true   # once Phase 6 test runners exist
+```
+
 ---
-*Next: **Phase 2** — DriverFactory, ThreadLocal WebDriver management, BaseTest, BrowserFactory, ConfigReader.*
+*Next: **Phase 3** — Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting.*
