@@ -24,9 +24,7 @@
          ============================================================ -->
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Targets the JDK actually available on this machine (17 LTS). Bump to 21
-             the moment a JDK 21 is installed — nothing else in the stack depends on 17. -->
-        <maven.compiler.release>17</maven.compiler.release>
+        <maven.compiler.release>21</maven.compiler.release>
 
         <!-- Environment / execution defaults, overridden by -D flags or Maven profiles -->
         <env>dev</env>

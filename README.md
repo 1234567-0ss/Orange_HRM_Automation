@@ -32,7 +32,7 @@ of the framework and is fully explained before the next phase starts.
 
 | Concern | Choice | Why |
 |---|---|---|
-| Language | Java 17 (target; bump to 21 once installed) | LTS release; records/pattern matching available now, virtual threads on upgrade to 21 — this machine currently has JDK 17 only |
+| Language | Java 21 | LTS release; virtual threads/records/pattern matching available for future refactors |
 | Browser automation | Selenium 4 | W3C WebDriver protocol, native Grid 4 relative-locators/DevTools support |
 | Browser provisioning | WebDriverManager | Removes manual driver-binary management; resolves the right driver per browser/version automatically |
 | Test runner | TestNG | Native parallel execution, data providers, flexible suite XML, retry analyzer hook |
