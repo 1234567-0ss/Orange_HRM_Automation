@@ -11,6 +11,7 @@ logs/*
 !logs/.gitkeep
 allure-results/
 allure-report/
+test-output/
 
 # IDE
 .idea/

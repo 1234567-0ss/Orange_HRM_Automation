@@ -15,8 +15,8 @@ of the framework and is fully explained before the next phase starts.
 |---|---|---|
 | 1 | Architecture, folder structure, `pom.xml`, environment configuration | ✅ Done |
 | 2 | DriverFactory, ThreadLocal WebDriver, BaseTest, BrowserFactory, ConfigReader | ✅ Done |
-| 3 | Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting | ⬜ Next |
-| 4 | Page Objects and BasePage | ⬜ |
+| 3 | Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting | ✅ Done |
+| 4 | Page Objects and BasePage | ⬜ Next |
 | 5 | Cucumber framework and hooks | ⬜ |
 | 6 | TestNG integration (testng.xml, suites) | ⬜ |
 | 7 | OrangeHRM automation scenarios (Login, Admin, PIM, Leave, ...) | ⬜ |
@@ -177,5 +177,17 @@ mvn -q clean compile          # driver stack + config + exceptions
 mvn -q clean test -Pqa -Dbrowser=firefox -Dheadless=true   # once Phase 6 test runners exist
 ```
 
+## 7. Cross-Cutting Layer (Phase 3)
+
+- **`logger.Log`** — static Log4j2 wrapper; resolves the real caller class via `StackWalker` so `Log.info(...)` call sites still log under their own class name.
+- **`customwait`** — `FluentWaitFactory` (shared polling/ignored-exceptions config) + `CustomWait` (visible/clickable/text-present, plus `waitForAjaxComplete`, `waitForPageLoadComplete`, `waitForElementStable`).
+- **`utilities`** — `ElementUtils` (the one wait-then-act entry point page objects use, with a JS-click fallback on `ElementClickInterceptedException`), `JavaScriptUtils`, `DropdownUtils`, `AlertUtils`, `FrameUtils`, `WindowUtils`, `ActionUtils`, `FileUploadUtils`, `ScreenshotUtils` (raw capture only).
+- **`screenshots.ScreenshotManager`** — file naming/output directory/retention policy on top of `ScreenshotUtils`'s raw capture.
+- **`retry`** — `RetryAnalyzer` (`IRetryAnalyzer`, re-runs up to `retry.count`) + `RetryAnnotationTransformer` (`IAnnotationTransformer`, attaches the analyzer to every `@Test` automatically — registered in `testng.xml` in Phase 6).
+- **`reports`** — `ExtentManager` (Singleton `ExtentReports` + `ThreadLocal<ExtentTest>`, dark theme, flushed once per suite) and `AllureUtils` (screenshot/text attachment; `allure-testng`'s own listener captures pass/fail/steps automatically once wired in Phase 6).
+- **`listeners`** — `TestListener` (`ITestListener`: logs + updates Extent per test, captures a failure screenshot into both Extent and Allure before teardown quits the driver), `SuiteListener` (`ISuiteListener`: environment banner on start, `ExtentManager.flush()` + `ScreenshotManager.cleanupOldScreenshots()` on finish), `ExecutionListener` (`IExecutionListener`: JVM-wide start/finish, reserved for future global setup).
+
+Verified end-to-end with a disposable TestNG harness run programmatically (no `testng.xml` yet — that's Phase 6): a deliberately flaky test failed once and passed on `RetryAnalyzer`'s retry, a deliberately failing test produced a `FAIL`-logged Extent entry plus a saved `screenshots/*.png`, and `SuiteListener.onFinish` flushed a real `reports/extent/*.html` file. Harness deleted once confirmed working, per scope.
+
 ---
-*Next: **Phase 3** — Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting.*
+*Next: **Phase 4** — Page Objects and BasePage.*
