@@ -1,0 +1,29 @@
+# Build output
+target/
+*.class
+
+# Reports & artifacts generated at runtime
+reports/*
+!reports/.gitkeep
+screenshots/*
+!screenshots/.gitkeep
+logs/*
+!logs/.gitkeep
+allure-results/
+allure-report/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets — never commit real credentials
+*.env
+secrets.properties
