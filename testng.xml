@@ -1,0 +1,43 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Cross-browser regression suite. `parallel="tests" thread-count="3"` runs all
+  three <test> blocks below concurrently, each on its own thread — Chrome,
+  Firefox and Edge run at the same time in one `mvn test` invocation, not
+  sequentially. Each block's `browser` parameter reaches BrowserContext via
+  the runner's @Parameters-driven @BeforeClass (see testrunners.ChromeRunner).
+
+  Tag/group filtering (smoke vs regression) happens at the Cucumber level via
+  `-Dcucumber.filter.tags`, not TestNG groups — Cucumber owns its own tags,
+  independent of TestNG's group mechanism.
+-->
+<suite name="OrangeHRM Cross-Browser Regression Suite" parallel="tests" thread-count="3">
+
+    <listeners>
+        <listener class-name="com.orangehrm.automation.retry.RetryAnnotationTransformer"/>
+        <listener class-name="com.orangehrm.automation.listeners.TestListener"/>
+        <listener class-name="com.orangehrm.automation.listeners.SuiteListener"/>
+        <listener class-name="com.orangehrm.automation.listeners.ExecutionListener"/>
+    </listeners>
+
+    <test name="Chrome">
+        <parameter name="browser" value="chrome"/>
+        <classes>
+            <class name="com.orangehrm.automation.testrunners.ChromeRunner"/>
+        </classes>
+    </test>
+
+    <test name="Firefox">
+        <parameter name="browser" value="firefox"/>
+        <classes>
+            <class name="com.orangehrm.automation.testrunners.FirefoxRunner"/>
+        </classes>
+    </test>
+
+    <test name="Edge">
+        <parameter name="browser" value="edge"/>
+        <classes>
+            <class name="com.orangehrm.automation.testrunners.EdgeRunner"/>
+        </classes>
+    </test>
+
+</suite>

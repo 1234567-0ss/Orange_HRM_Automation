@@ -16,10 +16,10 @@ of the framework and is fully explained before the next phase starts.
 | 1 | Architecture, folder structure, `pom.xml`, environment configuration | ✅ Done |
 | 2 | DriverFactory, ThreadLocal WebDriver, BaseTest, BrowserFactory, ConfigReader | ✅ Done |
 | 3 | Utilities, Wait strategies, Listeners, RetryAnalyzer, Reporting | ✅ Done |
-| 4 | Page Objects and BasePage | ⬜ Next |
-| 5 | Cucumber framework and hooks | ⬜ |
-| 6 | TestNG integration (testng.xml, suites) | ⬜ |
-| 7 | OrangeHRM automation scenarios (Login, Admin, PIM, Leave, ...) | ⬜ |
+| 4 | Page Objects and BasePage | ✅ Done (lean slice — Login/Dashboard/PIM; full breadth in Phase 7) |
+| 5 | Cucumber framework and hooks | ✅ Done |
+| 6 | TestNG integration (testng.xml, suites, 3-browser parallel) | ✅ Done |
+| 7 | OrangeHRM automation scenarios (Login, Admin, PIM, Leave, ...) | ⬜ Next |
 | 8 | Data-driven framework (Excel, CSV, JSON, DB) | ⬜ |
 | 9 | REST Assured + JDBC integration | ⬜ |
 | 10 | Parallel execution + Selenium Grid + Docker | ⬜ |
@@ -189,5 +189,82 @@ mvn -q clean test -Pqa -Dbrowser=firefox -Dheadless=true   # once Phase 6 test r
 
 Verified end-to-end with a disposable TestNG harness run programmatically (no `testng.xml` yet — that's Phase 6): a deliberately flaky test failed once and passed on `RetryAnalyzer`'s retry, a deliberately failing test produced a `FAIL`-logged Extent entry plus a saved `screenshots/*.png`, and `SuiteListener.onFinish` flushed a real `reports/extent/*.html` file. Harness deleted once confirmed working, per scope.
 
+## 8. Cross-Browser BDD Layer (Phases 4–6)
+
+A thin vertical slice — enough real page objects and scenarios to prove the whole
+pipeline end-to-end — rather than every OrangeHRM module (that's Phase 7).
+
+**Page objects (Phase 4):** `BasePage` (common `click`/`type`/`getText` delegation to
+`ElementUtils`) + `LoginPage`, `DashboardPage`, `PimEmployeeListPage`. Every locator
+was verified against the live DOM (not guessed) before being written — notably,
+OrangeHRM renders every dropdown as a custom `div.oxd-select-text` widget, never a
+native `<select>`, and its delete confirmation is a custom "Are you Sure?" modal,
+not a native JS `confirm()`.
+
+**Cucumber (Phase 5):** `hooks.Hooks` (`@Before`/`@After`, delegating to `BaseTest`
+exactly like a TestNG `@BeforeMethod` would), two feature files
+(`login.feature`, `pim_employee_list.feature`) covering login success/failure/logout
+and PIM filter/delete-cancel, and `stepdefinitions.*` classes that call pages only.
+
+**TestNG cross-browser parallel (Phase 6):** `testng.xml` declares three `<test>`
+blocks (Chrome/Firefox/Edge) under `parallel="tests" thread-count="3"` — all three
+browsers run concurrently in one `mvn test`, not sequentially. Each `<test>`'s
+`browser` parameter reaches the driver via `configuration.BrowserContext`
+(`ThreadLocal<String>`), set once per browser from
+`testrunners.{Chrome,Firefox,Edge}Runner`'s `@BeforeClass`.
+
+> **A real bug found and fixed while wiring this up:** the first version used
+> `@Parameters("browser")` method-injection on each runner's `@BeforeClass` — under
+> `parallel="tests"`, all three runners observably received the *first* `<test>`'s
+> value regardless of their own (verified with a debug print before touching any
+> logic). The fix reads the parameter directly off the injected `ITestContext`
+> (`context.getCurrentXmlTest().getParameter("browser")`) instead of relying on
+> `@Parameters` annotation resolution, which is unambiguous per `<test>`.
+>
+> Separately, Edge failed outright with `UnknownHostException: msedgedriver.azureedge.net`
+> — WebDriverManager 5.9.2's Edge driver metadata still pointed at a retired Azure CDN
+> mirror. Bumped to `webdrivermanager 6.3.4`, which resolves against the current
+> `msedgedriver.microsoft.com` host.
+
+**GRC-style HTML report:** `reports.GrcHtmlReportManager` ports the visual language of
+the GRC Python project's `utilities/reporter.py` line-for-line — dark gradient header,
+summary cards (Total/Passed/Failed/Pass%/Fail%), one row per test with a
+click-to-expand colorized log panel, screenshot modal on failure — as plain
+HTML/CSS/JS with zero external report library, same as the Python original. One
+deliberate addition: a **Browser** column, since this suite runs the same scenario on
+three browsers concurrently where the Python project only ran one. `logger.Log` grew
+a `startCapture()`/`stopCapture()` per-thread buffer (not a custom Log4j2 appender/plugin)
+so `TestListener` can hand each row exactly the log lines from that one test — the same
+job Python's `Logger.start_test_capture()`/`stop_test_capture()` does. Retry-discarded
+attempts (`RetryAnalyzer`) are intentionally excluded from this report — they're not a
+meaningful outcome, just noise — so Total/Pass-rate always reflect real scenario results.
+
+Verified with a full 3-browser parallel run against the live OrangeHRM demo site:
+15 scenario executions (5 scenarios × 3 browsers), 0 failures, GRC-style report showing
+15/15 passed (100%), written to `reports/orangehrm_<timestamp>.html`.
+
+## 9. Running Tests
+
+```bash
+# Full cross-browser regression (Chrome + Firefox + Edge, in parallel)
+mvn clean test
+
+# One browser only (bypasses testng.xml — no parallelism, no retry/report listeners)
+mvn test -Dtest=ChromeRunner
+mvn test -Dtest=FirefoxRunner
+mvn test -Dtest=EdgeRunner
+
+# One scenario/tag, across whichever runner(s) you target
+mvn test -Dtest=ChromeRunner -Dcucumber.filter.tags="@smoke"
+
+# Different environment/browser default (still 3-browser parallel; only affects app.url/env)
+mvn clean test -Pqa
+```
+
+Reports land in:
+- `reports/orangehrm_<timestamp>.html` — the GRC-style report (open directly in a browser)
+- `reports/extent/orangehrm-execution-report_<timestamp>.html` — ExtentReports
+- `screenshots/*.png` — failure screenshots, referenced by both reports above
+
 ---
-*Next: **Phase 4** — Page Objects and BasePage.*
+*Next: **Phase 7** — OrangeHRM automation scenarios (Admin, full PIM, Leave, ...).*

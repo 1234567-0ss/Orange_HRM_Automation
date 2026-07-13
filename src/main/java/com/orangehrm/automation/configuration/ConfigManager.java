@@ -4,8 +4,7 @@ import com.orangehrm.automation.constants.FrameworkConstants;
 import com.orangehrm.automation.enums.Browser;
 import com.orangehrm.automation.enums.EnvironmentType;
 import com.orangehrm.automation.exceptions.ConfigurationException;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import com.orangehrm.automation.logger.Log;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -40,8 +39,6 @@ import java.util.Properties;
  */
 public final class ConfigManager {
 
-    private static final Logger logger = LogManager.getLogger(ConfigManager.class);
-
     private final Properties properties = new Properties();
     private final EnvironmentType environment;
 
@@ -52,7 +49,7 @@ public final class ConfigManager {
         loadPropertiesFile(FrameworkConstants.DEFAULT_CONFIG_FILE);
         loadPropertiesFile(FrameworkConstants.CONFIG_CLASSPATH_DIR + "config-" + environment.toProfileId() + ".properties");
 
-        logger.info("ConfigManager initialized for environment [{}]", environment);
+        Log.info("ConfigManager initialized for environment [{}]", environment);
     }
 
     private static final class Holder {

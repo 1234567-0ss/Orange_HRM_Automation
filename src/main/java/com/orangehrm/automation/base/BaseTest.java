@@ -1,11 +1,11 @@
 package com.orangehrm.automation.base;
 
+import com.orangehrm.automation.configuration.BrowserContext;
 import com.orangehrm.automation.configuration.ConfigManager;
 import com.orangehrm.automation.driver.DriverManager;
 import com.orangehrm.automation.driverfactory.BrowserFactory;
 import com.orangehrm.automation.enums.Browser;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import com.orangehrm.automation.logger.Log;
 import org.openqa.selenium.WebDriver;
 
 import java.time.Duration;
@@ -22,19 +22,18 @@ import java.time.Duration;
  */
 public class BaseTest {
 
-    private static final Logger logger = LogManager.getLogger(BaseTest.class);
-
     /**
-     * Resolves the browser from {@link ConfigManager}, creates a driver via
-     * {@link BrowserFactory}, stores it in {@link DriverManager} for the
-     * current thread, applies timeouts/window state, and navigates to the
-     * configured application URL.
+     * Resolves the browser via {@link BrowserContext} (falls back to
+     * {@link ConfigManager#getBrowser()} if no per-thread override was set),
+     * creates a driver via {@link BrowserFactory}, stores it in
+     * {@link DriverManager} for the current thread, applies timeouts/window
+     * state, and navigates to the configured application URL.
      */
     public void initializeDriver() {
         ConfigManager config = ConfigManager.getInstance();
-        Browser browser = config.getBrowser();
+        Browser browser = BrowserContext.resolve();
 
-        logger.info("Initializing WebDriver: browser=[{}] environment=[{}] headless=[{}] thread=[{}]",
+        Log.info("Initializing WebDriver: browser=[{}] environment=[{}] headless=[{}] thread=[{}]",
                 browser, config.getEnvironment(), config.isHeadless(), Thread.currentThread().getName());
 
         WebDriver driver = BrowserFactory.createDriver(browser);
@@ -48,7 +47,7 @@ public class BaseTest {
         }
 
         String appUrl = config.getAppUrl();
-        logger.info("Navigating to application URL: {}", appUrl);
+        Log.info("Navigating to application URL: {}", appUrl);
         driver.get(appUrl);
     }
 
@@ -63,7 +62,7 @@ public class BaseTest {
      */
     public void tearDownDriver() {
         if (DriverManager.isDriverInitialized()) {
-            logger.info("Quitting WebDriver on thread [{}]", Thread.currentThread().getName());
+            Log.info("Quitting WebDriver on thread [{}]", Thread.currentThread().getName());
             DriverManager.getDriver().quit();
         }
         DriverManager.unload();

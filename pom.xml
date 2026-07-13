@@ -36,7 +36,7 @@
 
         <!-- Core -->
         <selenium.version>4.27.0</selenium.version>
-        <webdrivermanager.version>5.9.2</webdrivermanager.version>
+        <webdrivermanager.version>6.3.4</webdrivermanager.version>
         <testng.version>7.10.2</testng.version>
         <cucumber.version>7.20.1</cucumber.version>
 
